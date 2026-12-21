@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
+  "license": "MIT",
   "keywords": [
     "dsh",
     "dsh-plugin",
