@@ -1,9 +1,23 @@
 {
   "name": "dsh-oauth2-provider",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "oauth2",
+    "openai-compatible",
+    "llm"
+  ],
+  "homepage": "https://gitee.com/opentj/dsh-oauth2-provider#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/opentj/dsh-oauth2-provider"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",

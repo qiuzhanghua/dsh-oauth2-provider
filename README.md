@@ -15,11 +15,23 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 
 ## 安装
 
+### 通过 DSH 插件索引（推荐）
+
+1. 打开 DSH 的 **Plugins** 页面，在 **实验性插件** 下启用 **自定义插件索引**。
+2. 进入 **发现** 标签页，点击 **添加索引源**，填写仓库地址：
+   `https://gitee.com/opentj/dsh-oauth2-provider`
+3. 在 **OAuth2 网关登录** 卡片中点击安装。DSH 会读取仓库默认分支根目录的 `index.json`，并从其中固定的 Git 提交安装。
+
+也可以跳过索引直接安装：
+
+```sh
+dsh plugin --profile web add git+https://gitee.com/opentj/dsh-oauth2-provider.git
+```
+
 ### 通过 DSH 界面
 
 1. 打开 DSH 的 **Plugins** 页面（本地 Web GUI 左侧栏的 Plugins）。
-2. 点击 **Add plugin**（添加插件），选择本地目录：
-   `/home/q/space/opentj/dsh-oauth2-provider`（或你在别处 clone 后的目录）。
+2. 点击 **Add plugin**（添加插件），选择本项目 clone 后的本地目录。
 3. 确认出现 `dsh-oauth2-provider` 行并启用。
 
 ### 通过 CLI / plugin_manager
