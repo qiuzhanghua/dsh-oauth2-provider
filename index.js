@@ -2,7 +2,7 @@
  * DSH OAuth2 provider plugin.
  *
  * A generic OAuth2 (authorization code / PKCE) sign-in for an OpenAI-compatible
- * gateway, mirroring qcode's OAuth2Provider. DSH itself has no configurable
+ * gateway. DSH itself has no configurable
  * OAuth2 provider: its built-in `llm-pi-ai` adapter accepts a custom
  * OpenAI-compatible route, but authenticates hand-declared routes only through
  * an API key reference. This plugin supplies the missing OAuth2 half:

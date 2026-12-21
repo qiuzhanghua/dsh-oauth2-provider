@@ -1,6 +1,6 @@
 # dsh-oauth2-provider
 
-给 DeepSeek Harness（DSH）补上 qcode 里 `OAuth2Provider` 的那一半：**通用 OAuth2（授权码 / PKCE）登录 + token 自动续期**。
+给 DeepSeek Harness（DSH）补上通用 OAuth2 登录能力：**通用 OAuth2（授权码 / PKCE）登录 + token 自动续期**。
 
 DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关（`api: openai-completions`），但手写 provider 路由只能通过 API key（`apiKeyEnv` 凭据引用）认证，没有可配置的 OAuth2 流程；DSH 插件目录里也没有现成的通用 OAuth2 provider（只有官方 DeepSeek 账号登录和 pi-ai 自带 catalog 厂商的登录）。所以这里做一个独立插件，负责登录与 token 生命周期，把 access token 镜像到一个普通 DSH 凭据引用里，模型请求仍由 `llm-pi-ai` 负责。
 
@@ -28,7 +28,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 
 ## 配置（`~/.dsh/profiles/web/cordis.patch.yml`）
 
-把模型网关配置成 `llm-pi-ai` 的一个自定义 provider，同时把 `oauth2-provider` 的配置指向同一个 `credentialRef`。以**太极内网**为例（与 qcode 的 `OAuth2Provider` 相同的端点）：
+把模型网关配置成 `llm-pi-ai` 的一个自定义 provider，同时把 `oauth2-provider` 的配置指向同一个 `credentialRef`。以**太极内网**为例：
 
 ```yaml
 - id: oauth2-provider
@@ -55,13 +55,15 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
           - id: deepseek-v4.1-flash
             name: deepseek-v4.1-flash
             contextWindow: 262144
-            maxTokens: 262144
+            # DSH 把 maxTokens 当作每次请求预留的输出额度，
+            # 必须小于 contextWindow 才给消息留出预算。
+            maxTokens: 131072
 ```
 
 注意：
 
 - 第二个条目是**覆盖** `llm-pi-ai` 的完整 `config`；如果你原来已经配了别的 provider，要把自己的 provider 一起写进 `providers` 下，别丢掉它们。
-- 网关的 `maxTokens` 要 ≤ 网关的 `max_model_len`（太极是 262144）；否则 qcode 会收到同样那个 `max_tokens=... cannot be greater than max_model_len=...` 的 400。
+- 网关的 `maxTokens` 要 ≤ 网关的 `max_model_len`（太极是 262144）；否则网关会返回 `max_tokens=... cannot be greater than max_model_len=...` 的 400。
 - 如果使用 `authorization_code` 模式（confidential client），加 `clientSecretRef: OAUTH2_TJ_CLIENT_SECRET`，并通过 DSH 凭据存这个引用（不在配置里写明文）；PKCE 模式不需要。
 - `redirectUri` 必须是 `http://127.0.0.1:<端口>/...` 或 `localhost`，端口要和认证平台登记的 redirect URI 一致（太极登记的是 `43782`）。
 
@@ -74,7 +76,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 
 ## 限制
 
-- 只支持本地 loopback 回调，Host 和浏览器需要在同一台机器上（与 qcode 的桌面登录一致）；远程 DSH 部署需要改成 device flow 或手动粘贴授权码。
+- 只支持本地 loopback 回调，Host 和浏览器需要在同一台机器上；远程 DSH 部署需要改成 device flow 或手动粘贴授权码。
 - 并发请求时刷新在 `modifyRecord` 的写锁里完成，多个进程不会重复用同一个 refresh token。
 - 这是 Host-only 插件，没有新增设置页 UI；配置在 `cordis.patch.yml`，登录用聊天斜杠命令触发。DSH 的 Models 页面只识别 `deepseek` / `pi-ai` 两个适配器家族的编辑表单，所以不会给这个插件渲染专门的编辑卡片。
 - 客户端 secret 只能通过 `clientSecretRef` 凭据引用提供，配置里不存明文。
