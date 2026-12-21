@@ -24,11 +24,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1797815266,
+          "publishTimestamp": 1797819037,
           "source": {
             "type": "git",
             "url": "https://gitee.com/opentj/dsh-oauth2-provider",
-            "commit": "8efd0a8548c99e5d4e798230b3b40015a6d161d8"
+            "commit": "e548f294553e860499b17f07c27abef22e64cb92"
           },
           "engines": {
             "dsh": "^0.3.0-rc.4"
