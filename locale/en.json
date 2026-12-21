@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OAuth2 provider sign-in",
+    "description": "Adds OAuth2 sign-in and automatic token refresh for an OpenAI-compatible model gateway by driving a DSH credential reference that the built-in pi-ai provider reads. Use /oauth2-login, /oauth2-status and /oauth2-logout in chat."
+  }
+}

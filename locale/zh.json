@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OAuth2 登录",
+    "description": "为 OpenAI 兼容模型网关提供 OAuth2 登录与自动续期：把当前 access token 写入一个 DSH 凭据引用，由内置 pi-ai provider 通过 apiKeyEnv 读取。在聊天框输入 /oauth2-login、/oauth2-status、/oauth2-logout 使用。"
+  }
+}

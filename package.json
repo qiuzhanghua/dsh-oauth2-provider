@@ -1,0 +1,27 @@
+{
+  "name": "dsh-oauth2-provider",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

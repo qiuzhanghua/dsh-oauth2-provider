@@ -1,0 +1,17 @@
+# Default row: inert until authUrl, tokenUrl and clientId are filled in.
+# The plugin stays active so its slash commands (/oauth2-login, /oauth2-status,
+# /oauth2-logout) can report what is missing.
+- insert:
+    - id: oauth2-provider
+      name: dsh-oauth2-provider
+      config:
+        id: default
+        label: OAuth2
+        credentialRef: OAUTH2_ACCESS_TOKEN
+        authUrl: ""
+        tokenUrl: ""
+        clientId: ""
+        clientSecretRef: ""
+        scope: openid
+        redirectUri: http://127.0.0.1:43782/oauth2/callback
+        mode: pkce
