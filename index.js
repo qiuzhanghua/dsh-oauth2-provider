@@ -12,7 +12,7 @@
  *   the code for tokens and keeps the grant in the DSH credential store;
  * - refreshes the access token before it expires (and on startup);
  * - mirrors the current access token into a DSH credential reference
- *   (`credentialRef`, e.g. `OAUTH2_TJ_ACCESS_TOKEN`) that `llm-pi-ai` resolves
+ *   (`credentialRef`, e.g. `OAUTH2_ACCESS_TOKEN`) that `llm-pi-ai` resolves
  *   per request through `apiKeyEnv`;
  * - registers `/oauth2-login`, `/oauth2-status` and `/oauth2-logout` slash
  *   commands, which are how a human starts and manages the sign-in.

@@ -191,7 +191,7 @@ function oauthConfig(base, overrides = {}) {
   return {
     id: 'tj',
     label: 'Taiji',
-    credentialRef: 'OAUTH2_TJ_ACCESS_TOKEN',
+    credentialRef: 'OAUTH2_ACCESS_TOKEN',
     authUrl: `${base}/authorize`,
     tokenUrl: `${base}/token`,
     clientId: 'dsh',
@@ -234,7 +234,7 @@ test('PKCE sign-in stores the grant, mirrors the access token and registers comm
     assert.equal(record.payload.accessToken, 'access-1')
     assert.equal(record.payload.refreshToken, 'refresh-1')
     assert.ok(record.payload.expiresAt > Date.now())
-    assert.equal(refs.get('OAUTH2_TJ_ACCESS_TOKEN'), 'access-1')
+    assert.equal(refs.get('OAUTH2_ACCESS_TOKEN'), 'access-1')
 
     const status = await commands.get('oauth2-status').handler({})
     assert.equal(status.kind, 'success')
@@ -243,7 +243,7 @@ test('PKCE sign-in stores the grant, mirrors the access token and registers comm
     const logout = await commands.get('oauth2-logout').handler({})
     assert.equal(logout.kind, 'success')
     assert.equal(records.get('oauth2-provider/tj'), undefined)
-    assert.equal(refs.get('OAUTH2_TJ_ACCESS_TOKEN'), undefined)
+    assert.equal(refs.get('OAUTH2_ACCESS_TOKEN'), undefined)
   } finally {
     await oauth.close()
   }
@@ -253,12 +253,12 @@ test('authorization_code mode sends client_secret from the credential reference 
   const oauth = await startOAuthServer()
   try {
     const { context, refs } = fakeContext()
-    refs.set('OAUTH2_TJ_CLIENT_SECRET', 's3cret')
+    refs.set('OAUTH2_CLIENT_SECRET', 's3cret')
     apply(
       context,
       oauthConfig(oauth.base, {
         mode: 'authorization_code',
-        clientSecretRef: 'OAUTH2_TJ_CLIENT_SECRET',
+        clientSecretRef: 'OAUTH2_CLIENT_SECRET',
       }),
     )
     const login = await context.__commands.get('oauth2-login').handler({
@@ -292,7 +292,7 @@ test('expired grants refresh under the record lock and keep the credential refer
     const record = records.get('oauth2-provider/tj')
     assert.equal(record.payload.accessToken, 'access-2')
     assert.equal(record.payload.refreshToken, 'refresh-2')
-    assert.equal(refs.get('OAUTH2_TJ_ACCESS_TOKEN'), 'access-2')
+    assert.equal(refs.get('OAUTH2_ACCESS_TOKEN'), 'access-2')
     assert.equal(oauth.tokenRequests.at(-1).grant_type, 'refresh_token')
     assert.equal(oauth.tokenRequests.at(-1).refresh_token, 'refresh-1')
     assert.equal(oauth.tokenRequests.at(-1).client_secret, undefined)

@@ -35,7 +35,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
   config:
     id: tj
     label: 太极内网
-    credentialRef: OAUTH2_TJ_ACCESS_TOKEN
+    credentialRef: OAUTH2_ACCESS_TOKEN
     authUrl: https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/auth
     tokenUrl: https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/token
     clientId: qcode
@@ -48,7 +48,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
     providers:
       tj:
         displayName: 太极内网
-        apiKeyEnv: OAUTH2_TJ_ACCESS_TOKEN
+        apiKeyEnv: OAUTH2_ACCESS_TOKEN
         api: openai-completions
         baseURL: http://192.168.69.126:6573/v1
         models:
@@ -64,7 +64,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 
 - 第二个条目是**覆盖** `llm-pi-ai` 的完整 `config`；如果你原来已经配了别的 provider，要把自己的 provider 一起写进 `providers` 下，别丢掉它们。
 - 网关的 `maxTokens` 要 ≤ 网关的 `max_model_len`（太极是 262144）；否则网关会返回 `max_tokens=... cannot be greater than max_model_len=...` 的 400。
-- 如果使用 `authorization_code` 模式（confidential client），加 `clientSecretRef: OAUTH2_TJ_CLIENT_SECRET`，并通过 DSH 凭据存这个引用（不在配置里写明文）；PKCE 模式不需要。
+- 如果使用 `authorization_code` 模式（confidential client），加 `clientSecretRef: OAUTH2_CLIENT_SECRET`，并通过 DSH 凭据存这个引用（不在配置里写明文）；PKCE 模式不需要。
 - `redirectUri` 必须是 `http://127.0.0.1:<端口>/...` 或 `localhost`，端口要和认证平台登记的 redirect URI 一致（太极登记的是 `43782`）。
 
 ## 使用
@@ -72,7 +72,7 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 1. 在任意会话的聊天输入框输入 `/oauth2-login`，浏览器会打开网关的登录页（没装 `xdg-open` 时登录 URL 会打印在 DSH Host 终端里，手动打开即可）。
 2. 登录完成后回到 DSH，`/oauth2-status` 应显示已登录和过期时间。
 3. 模型选择器里选 `tj / deepseek-v4.1-flash` 即可对话。token 到期前插件会自动 refresh；如果 refresh token 也过期，重新执行 `/oauth2-login`。
-4. `/oauth2-logout` 删除本地 grant 并清除 `OAUTH2_TJ_ACCESS_TOKEN` 凭据引用；它不会在服务端吊销 token。
+4. `/oauth2-logout` 删除本地 grant 并清除 `OAUTH2_ACCESS_TOKEN` 凭据引用；它不会在服务端吊销 token。
 
 ## 限制
 
