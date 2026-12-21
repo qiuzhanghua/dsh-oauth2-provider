@@ -1,9 +1,10 @@
 {
-  "name": "dsh-oauth2-provider",
+  "name": "@opentj/dsh-oauth2-provider",
   "version": "0.1.0",
   "type": "module",
   "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
   "license": "MIT",
+  "author": "opentj",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -16,23 +17,36 @@
     "type": "git",
     "url": "https://gitee.com/opentj/dsh-oauth2-provider"
   },
-  "engines": {
-    "dsh": "^0.3.0-rc.4"
+  "bugs": {
+    "url": "https://gitee.com/opentj/dsh-oauth2-provider/issues"
   },
+  "main": "./index.js",
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.2.0",
+    "dsh": "^0.3.0-rc.4"
   },
   "files": [
     "index.js",
     "cordis.patch.yml",
     "locale/*.json",
+    "icon.svg",
     "README.md",
-    "icon.svg"
+    "LICENSE"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "dsh": {
     "bundle": {

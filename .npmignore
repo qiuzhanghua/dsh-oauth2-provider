@@ -1,0 +1,5 @@
+# 开发与测试文件不随包发布
+tests/
+.gitignore
+.gitattributes
+index.json
