@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "dsh-oauth2-provider",
+      "name": "@opentj/dsh-oauth2-provider",
       "title": {
         "en": "OAuth2 Provider",
         "zh": "OAuth2 网关登录"
@@ -23,12 +23,10 @@
       },
       "versions": [
         {
-          "version": "0.1.0",
-          "publishTimestamp": 1797819162,
+          "version": "0.1.2",
+          "publishTimestamp": 1797921215,
           "source": {
-            "type": "git",
-            "url": "https://gitee.com/opentj/dsh-oauth2-provider",
-            "commit": "22b88c0a1102e5ba1d6cc8d62cbaf9f8811de261"
+            "type": "npm"
           },
           "engines": {
             "dsh": "^0.3.0-rc.4"
