@@ -3,7 +3,7 @@
 # /oauth2-logout) can report what is missing.
 - insert:
     - id: oauth2-provider
-      name: dsh-oauth2-provider
+      name: '@opentj/dsh-oauth2-provider'
       config:
         id: default
         label: OAuth2

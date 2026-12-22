@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { dirname, resolve } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import {
   normalizeConfig,
@@ -318,4 +321,12 @@ test('config validation rejects non-loopback redirects and accepts a blank insta
   const pair = pkcePair()
   assert.equal(pair.verifier.length, 43)
   assert.equal(pair.challenge.length, 43)
+})
+
+test('bundle row name matches the package name', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+  const patch = readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8')
+  const rowName = patch.match(/^\s+name:\s+['"]?([^'"\s]+)['"]?\s*$/m)?.[1]
+  assert.equal(rowName, pkg.name)
 })

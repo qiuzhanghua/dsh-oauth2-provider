@@ -1,4 +1,4 @@
-# dsh-oauth2-provider
+# @opentj/dsh-oauth2-provider
 
 给 DeepSeek Harness（DSH）补上通用 OAuth2 登录能力：**通用 OAuth2（授权码 / PKCE）登录 + token 自动续期**。
 
@@ -15,28 +15,61 @@ DSH 自带 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网关�
 
 ## 安装
 
-### 通过 DSH 插件索引（推荐）
+要求 DSH `^0.3.0-rc.4`（与 `engines.dsh` 一致）。安装或升级后，如果 profile 没有启用 HMR，需要重启 `dsh web` 或对应的 DSH 进程。
+
+### 从 npm 安装（推荐）
+
+```sh
+dsh plugin --profile web add '@opentj/dsh-oauth2-provider@latest'
+```
+
+把 `web` 换成实际使用的 profile 名。需要固定版本时，把 `@latest` 换成具体版本，例如 `@0.1.2`。
+
+### 从旧版迁移
+
+- 0.1.0 的包名是 `dsh-oauth2-provider`。
+- 0.1.1 虽然包名已经改为 `@opentj/dsh-oauth2-provider`，但 bundle 行名仍是旧的 `dsh-oauth2-provider`，直接安装会报 `Cannot find package 'dsh-oauth2-provider'`。
+- 0.1.2 起包名、bundle 行名和插件索引统一为 `@opentj/dsh-oauth2-provider`。
+
+如果当前 profile 里装过旧包，先移除，再安装新包：
+
+```sh
+# 0.1.0 的无 scope 旧包
+dsh plugin --profile web remove dsh-oauth2-provider
+
+# 曾直接安装过 0.1.1 的话
+dsh plugin --profile web remove @opentj/dsh-oauth2-provider
+
+dsh plugin --profile web add '@opentj/dsh-oauth2-provider@latest'
+```
+
+如果你的 profile 覆盖层 `cordis.patch.yml` 里给 `oauth2-provider` 行写死了 `name: dsh-oauth2-provider`，改成：
+
+```yaml
+name: '@opentj/dsh-oauth2-provider'
+```
+
+或者删掉 `name`，只保留 `id` 和 `config`；仅按 `id` 覆盖时不会受行名变化影响。
+
+### 通过 DSH 插件索引
 
 1. 打开 DSH 的 **Plugins** 页面，在 **实验性插件** 下启用 **自定义插件索引**。
 2. 进入 **发现** 标签页，点击 **添加索引源**，填写仓库地址：
    `https://gitee.com/opentj/dsh-oauth2-provider`
-3. 在 **OAuth2 网关登录** 卡片中点击安装。DSH 会读取仓库默认分支根目录的 `index.json`，并从其中固定的 Git 提交安装。
+3. 在 **OAuth2 网关登录** 卡片中点击安装。DSH 会读取仓库默认分支根目录的 `index.json`；安装确认框中的来源应为 npm，版本号以索引为准。
 
-也可以跳过索引直接安装：
+也可以跳过索引，直接通过 Git 安装：
 
 ```sh
-dsh plugin --profile web add git+https://gitee.com/opentj/dsh-oauth2-provider.git
+dsh plugin --profile web add 'git+https://gitee.com/opentj/dsh-oauth2-provider.git'
 ```
 
-### 通过 DSH 界面
+### 通过 DSH 界面或 plugin_manager
 
-1. 打开 DSH 的 **Plugins** 页面（本地 Web GUI 左侧栏的 Plugins）。
-2. 点击 **Add plugin**（添加插件），选择本项目 clone 后的本地目录。
-3. 确认出现 `dsh-oauth2-provider` 行并启用。
+- **Add plugin** 输入 `@opentj/dsh-oauth2-provider@latest`。
+- 在 DSH 会话里调用 `plugin_manager` 的 `install_bundle` 时，`target` 传 `@opentj/dsh-oauth2-provider@latest`，或传本地 clone 的绝对路径。
 
-### 通过 CLI / plugin_manager
-
-在 DSH 会话里让 agent 调用 `plugin_manager` 的 `install_bundle`，`target` 传绝对路径 `/home/q/space/opentj/dsh-oauth2-provider`。安装后是一行 `oauth2-provider`（bundle 行），默认处于启用状态但门限未配置。
+安装后是一行 `oauth2-provider`（bundle 行），默认处于启用状态但门限未配置。
 
 ## 配置（`~/.dsh/profiles/web/cordis.patch.yml`）
 
@@ -96,8 +129,7 @@ dsh plugin --profile web add git+https://gitee.com/opentj/dsh-oauth2-provider.gi
 ## 测试
 
 ```sh
-cd /home/q/space/opentj/dsh-oauth2-provider
-node --test tests/*.test.mjs
+npm test
 ```
 
-测试用本地 HTTP 假 OAuth2 服务验证：PKCE 授权 URL / code_verifier、client_secret 模式、刷新 token 与凭据引用同步、配置校验。
+测试用本地 HTTP 假 OAuth2 服务验证：PKCE 授权 URL / code_verifier、client_secret 模式、刷新 token 与凭据引用同步、配置校验，以及包名与 bundle 行名的一致性。
