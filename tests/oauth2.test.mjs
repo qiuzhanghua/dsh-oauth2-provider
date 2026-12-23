@@ -408,7 +408,7 @@ test('package manifest ships the client module and declares its browser dependen
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@opentj/dsh-oauth2-provider')
-  assert.equal(pkg.version, '0.2.0')
+  assert.equal(pkg.version, '0.2.1')
   assert.equal(pkg.exports['./client'], './client.js')
   assert.ok(pkg.files.includes('client.js'))
   assert.deepEqual(pkg.dsh.client, {

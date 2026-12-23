@@ -1,6 +1,6 @@
 {
   "name": "@opentj/dsh-oauth2-provider",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
   "license": "MIT",

@@ -94,7 +94,7 @@ test('client module loads with the expected id and wires the Plugins row config 
     return React
   })
   assert.deepEqual(required, ['react'])
-  assert.equal(exported.inject.length, 0)
+  assert.deepEqual(Array.from(exported.inject), ['slots', 'locale', 'configForms'])
   assert.equal(typeof exported.apply, 'function')
 
   const fake = fakeClientContext()

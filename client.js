@@ -759,6 +759,6 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    return { inject: [], apply }
+    return { inject: ['slots', 'locale', 'configForms'], apply }
   },
 })

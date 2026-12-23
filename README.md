@@ -14,7 +14,7 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网�
 
 ## 默认配置（太极）
 
-安装 `0.2.0` 后，如果没有在用户的 profile 里覆盖 `oauth2-provider`，默认就是：
+安装 `0.2.1` 后，如果没有在用户的 profile 里覆盖 `oauth2-provider`，默认就是：
 
 | 字段 | 默认值 |
 | --- | --- |
@@ -42,13 +42,13 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网�
 dsh plugin --profile web add '@opentj/dsh-oauth2-provider@latest'
 ```
 
-把 `web` 换成实际使用的 profile 名。需要固定版本时，把 `@latest` 换成具体版本，例如 `@0.2.0`。
+把 `web` 换成实际使用的 profile 名。需要固定版本时，把 `@latest` 换成具体版本，例如 `@0.2.1`。
 
 ### 从旧版迁移
 
 - 0.1.0 的包名是 `dsh-oauth2-provider`。
 - 0.1.1 虽然包名已经改为 `@opentj/dsh-oauth2-provider`，但 bundle 行名仍是旧的 `dsh-oauth2-provider`，直接安装会报 `Cannot find package 'dsh-oauth2-provider'`。
-- 0.1.2 起包名、bundle 行名和插件索引统一为 `@opentj/dsh-oauth2-provider`；0.2.0 起增加浏览器配置页和太极默认配置。
+- 0.1.2 起包名、bundle 行名和插件索引统一为 `@opentj/dsh-oauth2-provider`；0.2.0 起增加浏览器配置页和太极默认配置；0.2.1 修复浏览器配置页因缺少服务注入而无法同步的问题。
 
 如果当前 profile 里装过旧包，先移除，再安装新包：
 
@@ -178,4 +178,4 @@ dsh plugin --profile web add 'git+https://gitee.com/opentj/dsh-oauth2-provider.g
 npm test
 ```
 
-测试用本地 HTTP 假 OAuth2 服务验证 PKCE 授权 URL / code_verifier、client_secret 模式、刷新 token 与凭据引用同步、配置校验，以及包名与 bundle 行名的一致性；0.2.0 还增加了 Host schema 默认值、显式空配置、volatile 动态读取和 `client.js` 模块加载 / slot 注册的静态测试。静态测试不代表也没有进行真实浏览器视觉验证。
+测试用本地 HTTP 假 OAuth2 服务验证 PKCE 授权 URL / code_verifier、client_secret 模式、刷新 token 与凭据引用同步、配置校验，以及包名与 bundle 行名的一致性；0.2.0 起还增加了 Host schema 默认值、显式空配置、volatile 动态读取和 `client.js` 模块加载 / slot 注册 / 服务注入声明的静态测试。静态测试不代表也没有进行真实浏览器视觉验证。
