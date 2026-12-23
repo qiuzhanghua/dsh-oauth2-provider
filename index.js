@@ -17,14 +17,17 @@
  * - registers `/oauth2-login`, `/oauth2-status` and `/oauth2-logout` slash
  *   commands, which are how a human starts and manages the sign-in.
  *
- * The plugin intentionally has no npm dependencies and imports only Node
- * built-ins. It does not implement the model transport: `llm-pi-ai` already
- * owns OpenAI Chat Completions streaming, tools, reasoning and model discovery.
+ * The Host plugin exports a schemastery `Config` schema and a browser half for
+ * the Plugins-page configuration form. Its defaults target the Taiji OAuth2
+ * service (`qcode`); other providers can override them from YAML or that form.
+ * It does not implement the model transport: `llm-pi-ai` already owns OpenAI
+ * Chat Completions streaming, tools, reasoning and model discovery.
  */
 
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
+import z from '@deepseek-ai/schemastery'
 
 export const name = 'oauth2-provider'
 
@@ -34,11 +37,15 @@ export const inject = ['credentials', 'authorization', 'commands']
 /** Credential-record scope, i.e. the owner segment of `oauth2-provider/<id>`. */
 export const RECORD_SCOPE = 'oauth2-provider'
 
-const DEFAULTS = {
-  id: 'default',
-  label: 'OAuth2',
+export const DEFAULTS = {
+  id: 'tj',
+  label: '太极内网',
   credentialRef: 'OAUTH2_ACCESS_TOKEN',
-  scope: 'openid',
+  authUrl: 'https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/auth',
+  tokenUrl: 'https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/token',
+  clientId: 'qcode',
+  clientSecretRef: '',
+  scope: 'openid profile email',
   redirectUri: 'http://127.0.0.1:43782/oauth2/callback',
   mode: 'pkce',
   loginTimeoutMs: 5 * 60 * 1000,
@@ -51,31 +58,70 @@ const KEY_SEGMENT = /^[a-z][a-z0-9-]*$/
 const REF_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
+/**
+ * The profile row's configuration. Missing fields take the Taiji defaults;
+ * explicit empty strings stay empty so an old "not configured" row stays
+ * inert. Runtime fields are volatile, so the config page and a running plugin
+ * see their current values. `id` is intentionally fixed until a reload.
+ */
+export const Config = z.object({
+  id: z.string().pattern(/^(?:[a-z][a-z0-9-]*)?$/).default(DEFAULTS.id),
+  label: z.string().default(DEFAULTS.label).volatile(),
+  credentialRef: z.string().pattern(/^(?:[A-Za-z_][A-Za-z0-9_]*)?$/).default(DEFAULTS.credentialRef).volatile(),
+  authUrl: z.string().pattern(/^(?:https?:\/\/\S+)?$/).default(DEFAULTS.authUrl).volatile(),
+  tokenUrl: z.string().pattern(/^(?:https?:\/\/\S+)?$/).default(DEFAULTS.tokenUrl).volatile(),
+  clientId: z.string().default(DEFAULTS.clientId).volatile(),
+  clientSecretRef: z.string().pattern(/^(?:[A-Za-z_][A-Za-z0-9_]*)?$/).default(DEFAULTS.clientSecretRef).volatile(),
+  scope: z.string().default(DEFAULTS.scope).volatile(),
+  redirectUri: z.string().pattern(/^(?:https?:\/\/\S+)?$/).default(DEFAULTS.redirectUri).volatile(),
+  mode: z.union([
+    z.const('pkce'),
+    z.const('authorization_code'),
+    z.const(''),
+  ]).default(DEFAULTS.mode).volatile(),
+  loginTimeoutMs: z.number().default(DEFAULTS.loginTimeoutMs).volatile(),
+  refreshSkewMs: z.number().default(DEFAULTS.refreshSkewMs).volatile(),
+  refreshIntervalMs: z.number().default(DEFAULTS.refreshIntervalMs).volatile(),
+  openBrowser: z.boolean().default(DEFAULTS.openBrowser).volatile(),
+})
+
+function currentValue(value) {
+  return value && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value
+}
+
 function stringValue(value, fallback) {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : fallback
+  const text = currentValue(value)
+  return typeof text === 'string' && text.trim() !== '' ? text.trim() : fallback
+}
+
+function optionalStringValue(value, fallback = '') {
+  const text = currentValue(value)
+  return typeof text === 'string' ? text.trim() : fallback
 }
 
 function numberValue(value, fallback) {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback
+  const number = currentValue(value)
+  return typeof number === 'number' && Number.isFinite(number) && number > 0 ? number : fallback
 }
 
 /** Validate and normalize the plugin row's config. */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {}
   const cfg = {
-    id: stringValue(raw.id, DEFAULTS.id),
-    label: stringValue(raw.label, DEFAULTS.label),
-    credentialRef: stringValue(raw.credentialRef, DEFAULTS.credentialRef),
-    authUrl: stringValue(raw.authUrl, ''),
-    tokenUrl: stringValue(raw.tokenUrl, ''),
-    clientId: stringValue(raw.clientId, ''),
-    clientSecretRef: stringValue(raw.clientSecretRef, ''),
-    scope: stringValue(raw.scope, DEFAULTS.scope),
-    redirectUri: stringValue(raw.redirectUri, DEFAULTS.redirectUri),
-    mode: stringValue(raw.mode, DEFAULTS.mode),
-    loginTimeoutMs: numberValue(raw.loginTimeoutMs, DEFAULTS.loginTimeoutMs),
-    refreshSkewMs: numberValue(raw.refreshSkewMs, DEFAULTS.refreshSkewMs),
-    refreshIntervalMs: numberValue(raw.refreshIntervalMs, DEFAULTS.refreshIntervalMs),
-    openBrowser: raw.openBrowser !== false,
+    id: stringValue(source.id, DEFAULTS.id),
+    label: stringValue(source.label, DEFAULTS.label),
+    credentialRef: stringValue(source.credentialRef, DEFAULTS.credentialRef),
+    authUrl: optionalStringValue(source.authUrl, DEFAULTS.authUrl),
+    tokenUrl: optionalStringValue(source.tokenUrl, DEFAULTS.tokenUrl),
+    clientId: optionalStringValue(source.clientId, DEFAULTS.clientId),
+    clientSecretRef: optionalStringValue(source.clientSecretRef, DEFAULTS.clientSecretRef),
+    scope: stringValue(source.scope, DEFAULTS.scope),
+    redirectUri: stringValue(source.redirectUri, DEFAULTS.redirectUri),
+    mode: stringValue(source.mode, DEFAULTS.mode),
+    loginTimeoutMs: numberValue(source.loginTimeoutMs, DEFAULTS.loginTimeoutMs),
+    refreshSkewMs: numberValue(source.refreshSkewMs, DEFAULTS.refreshSkewMs),
+    refreshIntervalMs: numberValue(source.refreshIntervalMs, DEFAULTS.refreshIntervalMs),
+    openBrowser: currentValue(source.openBrowser) !== false,
   }
   if (!KEY_SEGMENT.test(cfg.id)) {
     throw new Error(`oauth2-provider: config.id "${cfg.id}" must match ${String(KEY_SEGMENT)}`)
@@ -87,13 +133,15 @@ export function normalizeConfig(raw = {}) {
     throw new Error(`oauth2-provider: config.mode must be "pkce" or "authorization_code"`)
   }
   cfg.configured = Boolean(cfg.authUrl && cfg.tokenUrl && cfg.clientId)
-  if (cfg.configured) {
+  for (const [name, value] of [['authUrl', cfg.authUrl], ['tokenUrl', cfg.tokenUrl]]) {
+    if (!value) continue
     try {
-      new URL(cfg.authUrl)
-      new URL(cfg.tokenUrl)
+      new URL(value)
     } catch (error) {
-      throw new Error(`oauth2-provider: invalid authUrl or tokenUrl: ${error.message}`)
+      throw new Error(`oauth2-provider: invalid ${name}: ${error.message}`)
     }
+  }
+  if (cfg.configured) {
     let redirect
     try {
       redirect = new URL(cfg.redirectUri)
@@ -422,8 +470,9 @@ export async function refreshIfNeeded(ctx, cfg, key) {
 
 /** Register commands, the authorization flow and the refresh timer. */
 export function apply(ctx, rawConfig = {}) {
-  const cfg = normalizeConfig(rawConfig)
-  const key = recordKeyFor(cfg)
+  const initialCfg = normalizeConfig(rawConfig)
+  const key = recordKeyFor(initialCfg)
+  const currentConfig = () => normalizeConfig(rawConfig)
   let disposed = false
   let refreshing = false
   const warn = (message, error) => {
@@ -436,34 +485,62 @@ export function apply(ctx, rawConfig = {}) {
   const refresh = async () => {
     if (disposed || refreshing) return
     refreshing = true
+    let cfg
     try {
+      cfg = currentConfig()
+      if (!cfg.configured) return
       await refreshIfNeeded(ctx, cfg, key)
     } catch (error) {
-      warn(`[oauth2-provider] token refresh failed for ${cfg.id}`, error)
+      warn(`[oauth2-provider] token refresh failed for ${cfg?.id ?? initialCfg.id}`, error)
     } finally {
       refreshing = false
     }
   }
+
+  if (typeof ctx.on === 'function') {
+    // Prepended, so the candidate arrives interpolated and validated by the schema, with its fields as references.
+    ctx.on('internal/config', (fiber, next) => {
+      const candidate = next()
+      if (fiber === ctx.fiber) normalizeConfig(candidate)
+      return candidate
+    }, { prepend: true })
+  }
+  // This plugin ships its own Plugins-page configuration form.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['settings'], (scope) => {
+      scope.effect(() => scope.settings.configure({ auto: false }, ctx.fiber))
+    })
+  }
   void refresh()
 
-  if (cfg.configured) {
-    ctx.effect(
-      () =>
-        ctx.authorization.registerFlow({
-          key,
-          label: cfg.label,
-          methods: [{ id: 'oauth', label: 'Sign in with OAuth2' }],
-          run: (session) => runFlow(ctx, cfg, key, session),
-        }),
-      'oauth2-provider: authorization flow',
-    )
-  }
+  ctx.effect(
+    () =>
+      ctx.authorization.registerFlow({
+        key,
+        label: initialCfg.label,
+        methods: [{ id: 'oauth', label: 'Sign in with OAuth2' }],
+        run: (session) => {
+          const cfg = currentConfig()
+          if (!cfg.configured) {
+            throw new Error('OAuth2 is not configured: set authUrl, tokenUrl and clientId in the oauth2-provider plugin config.')
+          }
+          return runFlow(ctx, cfg, key, session)
+        },
+      }),
+    'oauth2-provider: authorization flow',
+  )
 
   ctx.effect(function* () {
     yield ctx.commands.register({
       name: 'oauth2-login',
       description: 'Sign in with OAuth2 for the configured model provider',
       handler: async (invocation) => {
+        let cfg
+        try {
+          cfg = currentConfig()
+        } catch (error) {
+          return { kind: 'error', text: `OAuth2 configuration is invalid: ${error?.message ?? error}` }
+        }
         if (!cfg.configured) {
           return {
             kind: 'error',
@@ -495,6 +572,12 @@ export function apply(ctx, rawConfig = {}) {
       name: 'oauth2-status',
       description: 'Show the OAuth2 sign-in status',
       handler: async () => {
+        let cfg
+        try {
+          cfg = currentConfig()
+        } catch (error) {
+          return { kind: 'error', text: `OAuth2 configuration is invalid: ${error?.message ?? error}` }
+        }
         try {
           const record = await ctx.credentials.readRecord(key)
           const payload = record?.kind === 'grant' ? asPayload(record.payload) : undefined
@@ -514,6 +597,12 @@ export function apply(ctx, rawConfig = {}) {
       name: 'oauth2-logout',
       description: 'Remove the stored OAuth2 tokens',
       handler: async () => {
+        let cfg
+        try {
+          cfg = currentConfig()
+        } catch (error) {
+          return { kind: 'error', text: `OAuth2 configuration is invalid: ${error?.message ?? error}` }
+        }
         try {
           await ctx.credentials.deleteRecord(key)
         } catch (error) {
@@ -529,14 +618,33 @@ export function apply(ctx, rawConfig = {}) {
     })
   }, 'oauth2-provider: commands')
 
-  ctx.effect(function* () {
-    const timer = setInterval(() => {
-      void refresh()
-    }, Math.max(5000, cfg.refreshIntervalMs))
+  let timer
+  const clearTimer = () => {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+  }
+  const schedule = () => {
+    clearTimer()
+    if (disposed) return
+    let delay = DEFAULTS.refreshIntervalMs
+    try {
+      const cfg = currentConfig()
+      if (cfg.configured) delay = Math.max(5000, cfg.refreshIntervalMs)
+    } catch {
+      // Keep the default interval while a bad config is being rejected.
+    }
+    timer = setTimeout(() => {
+      timer = undefined
+      void refresh().finally(schedule)
+    }, delay)
     timer.unref?.()
+  }
+  if (typeof ctx.on === 'function') ctx.on('loader/volatile-update', schedule)
+  ctx.effect(function* () {
+    schedule()
     yield () => {
       disposed = true
-      clearInterval(timer)
+      clearTimer()
     }
   }, 'oauth2-provider: token refresh timer')
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OAuth2 provider sign-in",
-    "description": "Adds OAuth2 sign-in and automatic token refresh for an OpenAI-compatible model gateway by driving a DSH credential reference that the built-in pi-ai provider reads. Use /oauth2-login, /oauth2-status and /oauth2-logout in chat."
+    "description": "Adds OAuth2 sign-in and automatic token refresh for an OpenAI-compatible model gateway, with a Plugins-page configuration form. A fresh install defaults to Taiji OAuth2 with public client qcode. It does not edit the llm-pi-ai provider or the default model, so those still need separate setup."
   }
 }

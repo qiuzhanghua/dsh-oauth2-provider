@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, resolve } from 'node:path'
@@ -7,6 +8,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  Config,
+  DEFAULTS,
   normalizeConfig,
   pkcePair,
   refreshIfNeeded,
@@ -304,7 +307,7 @@ test('expired grants refresh under the record lock and keep the credential refer
   }
 })
 
-test('config validation rejects non-loopback redirects and accepts a blank install default', () => {
+test('config validation rejects non-loopback redirects and defaults a fresh install to Taiji', () => {
   assert.throws(
     () =>
       normalizeConfig({
@@ -315,12 +318,118 @@ test('config validation rejects non-loopback redirects and accepts a blank insta
       }),
     /loopback|127\.0\.0\.1/,
   )
-  const blank = normalizeConfig({})
-  assert.equal(blank.configured, false)
-  assert.equal(blank.credentialRef, 'OAUTH2_ACCESS_TOKEN')
+  const defaults = normalizeConfig({})
+  assert.equal(defaults.configured, true)
+  assert.equal(defaults.credentialRef, 'OAUTH2_ACCESS_TOKEN')
+  assert.equal(defaults.authUrl, DEFAULTS.authUrl)
+  assert.equal(defaults.tokenUrl, DEFAULTS.tokenUrl)
+  assert.equal(defaults.clientId, 'qcode')
+  assert.equal(defaults.mode, 'pkce')
   const pair = pkcePair()
   assert.equal(pair.verifier.length, 43)
   assert.equal(pair.challenge.length, 43)
+})
+
+test('explicitly blank endpoint fields stay unconfigured instead of falling back to Taiji', () => {
+  const blank = normalizeConfig({ authUrl: '', tokenUrl: '', clientId: '' })
+  assert.equal(blank.configured, false)
+  assert.equal(blank.authUrl, '')
+  assert.equal(blank.tokenUrl, '')
+  assert.equal(blank.clientId, '')
+})
+
+test('Config defaults to Taiji, preserves explicit blanks, and exposes volatile references', () => {
+  const resolved = Config({})
+  assert.equal(resolved.authUrl.get(), DEFAULTS.authUrl)
+  assert.equal(resolved.tokenUrl.get(), DEFAULTS.tokenUrl)
+  assert.equal(resolved.clientId.get(), 'qcode')
+  assert.equal(resolved.label.get(), DEFAULTS.label)
+
+  const blank = Config({ authUrl: '', tokenUrl: '', clientId: '' })
+  assert.equal(blank.authUrl.get(), '')
+  assert.equal(blank.tokenUrl.get(), '')
+  assert.equal(blank.clientId.get(), '')
+  assert.equal(normalizeConfig(blank).configured, false)
+})
+
+test('normalizeConfig reads the latest value from volatile references', () => {
+  const write = Symbol.for('cosmokit.volatile.write')
+  let clientId = 'first-client'
+  const reference = {
+    get: () => clientId,
+    [write]: (next) => { clientId = next },
+  }
+  const raw = {
+    authUrl: DEFAULTS.authUrl,
+    tokenUrl: DEFAULTS.tokenUrl,
+    clientId: reference,
+  }
+  assert.equal(normalizeConfig(raw).clientId, 'first-client')
+  reference[write]('second-client')
+  assert.equal(normalizeConfig(raw).clientId, 'second-client')
+})
+
+test('unconfigured install still registers the flow and reports a clear command error', async () => {
+  const { context, commands, flows, dispose } = fakeContext()
+  try {
+    apply(context, { authUrl: '', tokenUrl: '', clientId: '' })
+    assert.equal(flows.size, 1)
+    const login = await commands.get('oauth2-login').handler({})
+    assert.equal(login.kind, 'error')
+    assert.match(login.text, /not configured/)
+    assert.throws(() => [...flows.values()][0].run({}), /not configured/)
+  } finally {
+    dispose()
+  }
+})
+
+test('commands read the latest volatile config values after activation', async () => {
+  const write = Symbol.for('cosmokit.volatile.write')
+  const resolved = Config({})
+  const { context, commands, records, dispose } = fakeContext()
+  try {
+    records.set('oauth2-provider/tj', {
+      kind: 'grant',
+      payload: { accessToken: 'token', refreshToken: 'refresh', expiresAt: Date.now() + 3600_000 },
+    })
+    apply(context, resolved)
+    let status = await commands.get('oauth2-status').handler({})
+    assert.match(status.text, /Signed in to 太极内网/)
+
+    resolved.label[write]('Updated label')
+    status = await commands.get('oauth2-status').handler({})
+    assert.match(status.text, /Signed in to Updated label/)
+  } finally {
+    dispose()
+  }
+})
+
+test('package manifest ships the client module and declares its browser dependencies', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, '@opentj/dsh-oauth2-provider')
+  assert.equal(pkg.version, '0.2.0')
+  assert.equal(pkg.exports['./client'], './client.js')
+  assert.ok(pkg.files.includes('client.js'))
+  assert.deepEqual(pkg.dsh.client, {
+    platform: 'web',
+    immediately: true,
+    inject: [
+      '@deepseek-ai/dsh-client-locale',
+      '@deepseek-ai/dsh-client-ui-settings',
+      '@deepseek-ai/dsh-client-ui-plugin-manager',
+    ],
+  })
+  assert.equal(pkg.dependencies['@deepseek-ai/schemastery'], '~3.20.1')
+  execFileSync(process.execPath, ['--check', resolve(root, 'client.js')])
+})
+
+test('bundle defaults point at Taiji with the public qcode client', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const patch = readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /^\s+clientId:\s+qcode\s*$/m)
+  assert.match(patch, /^\s+authUrl:\s+https:\/\/auth\.taiji\.com\.cn\/realms\/taiji\/protocol\/openid-connect\/auth\s*$/m)
+  assert.match(patch, /^\s+tokenUrl:\s+https:\/\/auth\.taiji\.com\.cn\/realms\/taiji\/protocol\/openid-connect\/token\s*$/m)
 })
 
 test('bundle row name matches the package name', () => {

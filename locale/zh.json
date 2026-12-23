@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OAuth2 登录",
-    "description": "为 OpenAI 兼容模型网关提供 OAuth2 登录与自动续期：把当前 access token 写入一个 DSH 凭据引用，由内置 pi-ai provider 通过 apiKeyEnv 读取。在聊天框输入 /oauth2-login、/oauth2-status、/oauth2-logout 使用。"
+    "description": "为 OpenAI 兼容模型网关提供 OAuth2 登录与自动续期，并在 Plugins 页提供配置表单。新装默认指向太极 OAuth2，公开客户端 ID 为 qcode。本插件不会修改 llm-pi-ai 提供方或默认模型，这两处仍需单独配置。"
   }
 }

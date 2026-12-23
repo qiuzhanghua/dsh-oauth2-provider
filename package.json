@@ -1,6 +1,6 @@
 {
   "name": "@opentj/dsh-oauth2-provider",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "description": "OAuth2 sign-in and token refresh for OpenAI-compatible model providers in DeepSeek Harness",
   "license": "MIT",
@@ -23,17 +23,21 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./client.js"
+  ],
   "engines": {
     "node": ">=18.2.0",
     "dsh": "^0.3.0-rc.4"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -51,6 +55,18 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
     }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.20.1"
   }
 }

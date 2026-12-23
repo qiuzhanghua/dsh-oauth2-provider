@@ -1,17 +1,23 @@
-# Default row: inert until authUrl, tokenUrl and clientId are filled in.
-# The plugin stays active so its slash commands (/oauth2-login, /oauth2-status,
-# /oauth2-logout) can report what is missing.
+# Default `oauth2-provider` row. A fresh install points at Taiji's OAuth2
+# endpoints and the public `qcode` client, so /oauth2-login works without YAML
+# edits. Change the values below (or use the Plugins-page config form) for
+# another provider. Explicit empty authUrl/tokenUrl/clientId still means "not
+# configured"; the plugin stays active so its slash commands can report that.
 - insert:
     - id: oauth2-provider
       name: '@opentj/dsh-oauth2-provider'
       config:
-        id: default
-        label: OAuth2
+        id: tj
+        label: 太极内网
         credentialRef: OAUTH2_ACCESS_TOKEN
-        authUrl: ""
-        tokenUrl: ""
-        clientId: ""
+        authUrl: https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/auth
+        tokenUrl: https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/token
+        clientId: qcode
         clientSecretRef: ""
-        scope: openid
+        scope: openid profile email
         redirectUri: http://127.0.0.1:43782/oauth2/callback
         mode: pkce
+        loginTimeoutMs: 300000
+        refreshSkewMs: 60000
+        refreshIntervalMs: 60000
+        openBrowser: true
