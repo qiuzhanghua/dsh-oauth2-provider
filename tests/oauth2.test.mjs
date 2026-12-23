@@ -339,6 +339,7 @@ test('explicitly blank endpoint fields stay unconfigured instead of falling back
 })
 
 test('Config defaults to Taiji, preserves explicit blanks, and exposes volatile references', () => {
+  assert.equal(DEFAULTS.label, '公司内部网络')
   const resolved = Config({})
   assert.equal(resolved.authUrl.get(), DEFAULTS.authUrl)
   assert.equal(resolved.tokenUrl.get(), DEFAULTS.tokenUrl)
@@ -394,7 +395,7 @@ test('commands read the latest volatile config values after activation', async (
     })
     apply(context, resolved)
     let status = await commands.get('oauth2-status').handler({})
-    assert.match(status.text, /Signed in to 太极内网/)
+    assert.match(status.text, /Signed in to 公司内部网络/)
 
     resolved.label[write]('Updated label')
     status = await commands.get('oauth2-status').handler({})
@@ -408,7 +409,7 @@ test('package manifest ships the client module and declares its browser dependen
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
   assert.equal(pkg.name, '@opentj/dsh-oauth2-provider')
-  assert.equal(pkg.version, '0.2.1')
+  assert.equal(pkg.version, '0.2.2')
   assert.equal(pkg.exports['./client'], './client.js')
   assert.ok(pkg.files.includes('client.js'))
   assert.deepEqual(pkg.dsh.client, {
@@ -427,6 +428,7 @@ test('package manifest ships the client module and declares its browser dependen
 test('bundle defaults point at Taiji with the public qcode client', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const patch = readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /^\s+label:\s+公司内部网络\s*$/m)
   assert.match(patch, /^\s+clientId:\s+qcode\s*$/m)
   assert.match(patch, /^\s+authUrl:\s+https:\/\/auth\.taiji\.com\.cn\/realms\/taiji\/protocol\/openid-connect\/auth\s*$/m)
   assert.match(patch, /^\s+tokenUrl:\s+https:\/\/auth\.taiji\.com\.cn\/realms\/taiji\/protocol\/openid-connect\/token\s*$/m)

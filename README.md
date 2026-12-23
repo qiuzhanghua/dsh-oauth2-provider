@@ -12,14 +12,14 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网�
 - `locale/`、`icon.svg`、`README.md`：插件管理页展示用。
 - 运行时 npm 依赖只有 `@deepseek-ai/schemastery`（用于导出 `Config` schema，让 DSH 能渲染配置表单）。
 
-## 默认配置（太极）
+## 默认配置（公司内部网络 / 太极 OAuth2）
 
-安装 `0.2.1` 后，如果没有在用户的 profile 里覆盖 `oauth2-provider`，默认就是：
+安装 `0.2.2` 后，如果没有在用户的 profile 里覆盖 `oauth2-provider`，默认就是：
 
 | 字段 | 默认值 |
 | --- | --- |
 | `id` | `tj` |
-| `label` | `太极内网` |
+| `label` | `公司内部网络` |
 | `credentialRef` | `OAUTH2_ACCESS_TOKEN` |
 | `authUrl` | `https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/auth` |
 | `tokenUrl` | `https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/token` |
@@ -28,7 +28,7 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网�
 | `redirectUri` | `http://127.0.0.1:43782/oauth2/callback` |
 | `mode` | `pkce` |
 
-也就是说，**全新安装后不需要先改 YAML 就能发起太极登录**。默认配置包含太极内网端点以及公开的 `qcode` 客户端 ID；它们会随公共 npm 包一起分发。非太极 OAuth2 服务请覆盖这些字段，或在配置页里恢复默认后再修改。
+也就是说，**全新安装后不需要先改 YAML 就能发起太极 OAuth2 登录**。默认配置包含太极 OAuth2 端点以及公开的 `qcode` 客户端 ID；它们会随公共 npm 包一起分发。非太极 OAuth2 服务请覆盖这些字段，或在配置页里恢复默认后再修改。
 
 默认配置只是 bundle 的 composition 层默认值。把 `authUrl`、`tokenUrl`、`clientId` 显式写成空串仍然表示“未配置”：插件会保持启用，登录命令会返回明确的未配置提示，而不是悄悄回退到太极。安装后也不会自动登录。
 
@@ -42,13 +42,13 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经能调任意 OpenAI 兼容网�
 dsh plugin --profile web add '@opentj/dsh-oauth2-provider@latest'
 ```
 
-把 `web` 换成实际使用的 profile 名。需要固定版本时，把 `@latest` 换成具体版本，例如 `@0.2.1`。
+把 `web` 换成实际使用的 profile 名。需要固定版本时，把 `@latest` 换成具体版本，例如 `@0.2.2`。
 
 ### 从旧版迁移
 
 - 0.1.0 的包名是 `dsh-oauth2-provider`。
 - 0.1.1 虽然包名已经改为 `@opentj/dsh-oauth2-provider`，但 bundle 行名仍是旧的 `dsh-oauth2-provider`，直接安装会报 `Cannot find package 'dsh-oauth2-provider'`。
-- 0.1.2 起包名、bundle 行名和插件索引统一为 `@opentj/dsh-oauth2-provider`；0.2.0 起增加浏览器配置页和太极默认配置；0.2.1 修复浏览器配置页因缺少服务注入而无法同步的问题。
+- 0.1.2 起包名、bundle 行名和插件索引统一为 `@opentj/dsh-oauth2-provider`；0.2.0 起增加浏览器配置页和太极默认配置；0.2.1 修复浏览器配置页因缺少服务注入而无法同步的问题；0.2.2 将默认显示名改为更通用的“公司内部网络”。
 
 如果当前 profile 里装过旧包，先移除，再安装新包：
 
@@ -97,14 +97,14 @@ dsh plugin --profile web add 'git+https://gitee.com/opentj/dsh-oauth2-provider.g
 1. 在 `llm-pi-ai` 的 provider 里创建一个使用上述 `credentialRef` 的路由（`apiKeyEnv` 指向同一个凭据引用）。
 2. 选择默认模型（例如通过 DSH 的模型设置，或 profile 里的 `agent-default-model`）。
 
-以**太极内网**为例，profile（`~/.dsh/profiles/web/cordis.patch.yml`）里需要类似这样的两个条目；其中 `llm-pi-ai` 和默认模型条目不由本插件的配置页管理：
+以**公司内部网络**为例，profile（`~/.dsh/profiles/web/cordis.patch.yml`）里需要类似这样的两个条目；其中 `llm-pi-ai` 和默认模型条目不由本插件的配置页管理：
 
 ```yaml
 - id: llm-pi-ai
   config:
     providers:
       tj:
-        displayName: 太极内网
+        displayName: 公司内部网络
         apiKeyEnv: OAUTH2_ACCESS_TOKEN
         api: openai-completions
         baseURL: http://192.168.69.126:6573/v1

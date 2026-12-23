@@ -39,7 +39,7 @@ export const RECORD_SCOPE = 'oauth2-provider'
 
 export const DEFAULTS = {
   id: 'tj',
-  label: '太极内网',
+  label: '公司内部网络',
   credentialRef: 'OAUTH2_ACCESS_TOKEN',
   authUrl: 'https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/auth',
   tokenUrl: 'https://auth.taiji.com.cn/realms/taiji/protocol/openid-connect/token',
